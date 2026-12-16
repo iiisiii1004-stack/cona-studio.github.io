@@ -1,4 +1,4 @@
-name: CONA Hair Guide - auto thumbnails
+name: CONA Hair Guide - Deploy
 
 on:
   push:
@@ -17,100 +17,17 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+
       - uses: actions/configure-pages@v5
 
-      - name: Collect public BOOTH preview metadata
-        shell: bash
+      - name: Prepare website
         run: |
           mkdir -p _site
-          cp index.html shops.js _site/
-
-          python3 - <<'PY'
-          import json, re, time
-          from pathlib import Path
-          from html.parser import HTMLParser
-          from urllib.parse import urlsplit, urljoin
-          from urllib.request import Request, build_opener, HTTPRedirectHandler
-
-          def booth(url):
-              try:
-                  u = urlsplit(url)
-                  return u.scheme == 'https' and not u.username and not u.password and u.port in (None,443) and (u.hostname == 'booth.pm' or bool(re.fullmatch(r'[a-z0-9-]+\.booth\.pm', u.hostname or '')))
-              except ValueError:
-                  return False
-
-          def image_url(url):
-              try:
-                  u = urlsplit(url)
-                  host = u.hostname or ''
-                  return u.scheme == 'https' and not u.username and not u.password and u.port in (None,443) and any(host == d or host.endswith('.'+d) for d in ('booth.pm','pximg.net','pixiv.net'))
-              except ValueError:
-                  return False
-
-          class SafeRedirect(HTTPRedirectHandler):
-              def redirect_request(self, req, fp, code, msg, headers, newurl):
-                  if not booth(newurl):
-                      raise ValueError('Non-BOOTH redirect')
-                  return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-          class Metadata(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.meta = {}
-
-              def handle_starttag(self, tag, attrs):
-                  if tag != 'meta':
-                      return
-                  a = dict(attrs)
-                  key = (a.get('property') or a.get('name') or '').lower()
-                  value = a.get('content') or ''
-                  if key in ('og:image','og:image:secure_url','twitter:image','twitter:image:src') and value:
-                      self.meta.setdefault(key, value)
-
-          raw = Path('shops.js').read_text(encoding='utf-8-sig').strip()
-          raw = re.sub(r'^window\.CONA_SHOPS\s*=\s*', '', raw)
-          data = json.loads(raw.removesuffix(';').strip())
-
-          result = {}
-          opener = build_opener(SafeRedirect())
-
-          urls = dict.fromkeys(x.get('shop') for x in data if isinstance(x,dict) and x.get('status') in ('allowed','conditional') and isinstance(x.get('shop'),str))
-
-          for url in urls:
-              if not booth(url):
-                  continue
-              try:
-                  req = Request(url, headers={'User-Agent':'CONA-Hair-Guide/1.0 (public link preview)', 'Accept':'text/html'})
-                  with opener.open(req, timeout=8) as resp:
-                      if not booth(resp.geturl()) or resp.headers.get_content_type() != 'text/html':
-                          continue
-                      page = Metadata()
-                      page.feed(resp.read(1500000).decode(resp.headers.get_content_charset() or 'utf-8', errors='replace'))
-
-                      for key in ('og:image:secure_url','og:image','twitter:image','twitter:image:src'):
-                          if not page.meta.get(key):
-                              continue
-                          candidate = urljoin(resp.geturl(), page.meta[key])
-                          if image_url(candidate):
-                              result[url] = candidate
-                              break
-
-                  print('Preview found' if url in result else 'No public preview', url)
-
-              except Exception as exc:
-                  print('Preview unavailable', url, str(exc))
-
-              finally:
-                  time.sleep(0.5)
-
-          Path('_site/thumbnails.js').write_text('window.CONA_THUMBNAILS = '+json.dumps(result, ensure_ascii=True)+';\n', encoding='utf-8')
-          print(f'{len(result)}/{len(urls)} previews found')
-          PY
+          cp index.html shops.js thumbnails.js _site/
 
       - uses: actions/upload-pages-artifact@v4
         with:
