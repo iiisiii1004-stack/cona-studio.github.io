@@ -1,0 +1,1 @@
+window.CONA_SHOPS = [];
