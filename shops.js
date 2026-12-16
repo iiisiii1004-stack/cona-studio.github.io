@@ -303,7 +303,7 @@ window.CONA_SHOPS = [
     "shop": "https://kiriha-astra.booth.pm/",
     "status": "allowed",
     "scope": "헤어의 조정 및 개변, 다른 소재·데이터와의 결합 및 가공을 허용합니다.",
-    "zepeto": "unknown",
+    "zepeto": "allowed",
     "conditions": "타 샵 헤어와 결합할 경우 양쪽 제작자의 이용약관을 모두 준수해야 합니다. ",
     "terms": "https://drive.google.com/file/d/1DrkxPdaFJALgyfDcopHz2x8tyCdyOSs4/view",
     "evidence": "VN3 라이선스 I(조정), J(개변), K(다른 데이터를 개변하기 위해 이용) 항목에서 모두 허용하고 있습니다.",
