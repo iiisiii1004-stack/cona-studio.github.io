@@ -103,7 +103,7 @@ jobs:
                   print('Preview found' if url in result else 'No public preview', url)
 
               except Exception as exc:
-                  print('Preview unavailable', url, type(exc).__name__)
+                  print('Preview unavailable', url, str(exc))
 
               finally:
                   time.sleep(0.5)
